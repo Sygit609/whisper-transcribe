@@ -1,0 +1,48 @@
+# Exclude video files (they're large and not needed in repo)
+course-videos/
+*.mp4
+*.ts
+*.m3u8
+
+# Exclude generated transcripts (output directory)
+transcripts/
+
+# Exclude download-related files (not needed for transcription)
+download-course.js
+batch-download.js
+auto-collector.js
+m3u8-collector.js
+extract-urls.js
+simple-manual-collector.js
+xdclass-auto-collector.js
+xdclass-debug-collector.js
+js/
+dlm3u8
+dlm3u8.bat
+fixm3u8
+fixm3u8.bat
+m3u8tomp4
+m3u8tomp4.bat
+ppm3u8
+ppm3u8.bat
+rmhead
+rmhead.bat
+sget
+sget.bat
+m3u8detector.html
+videos.txt
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node modules
+node_modules/
+package-lock.json

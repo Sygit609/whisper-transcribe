@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download & Transcription Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 36px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-icon {
+            font-size: 28px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80, #22c55e);
+            border-radius: 15px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .refresh-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 auto;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(74, 222, 128, 0.3);
+            border: 1px solid rgba(74, 222, 128, 0.6);
+        }
+
+        .status-badge.warning {
+            background: rgba(251, 146, 60, 0.3);
+            border: 1px solid rgba(251, 146, 60, 0.6);
+        }
+
+        .status-badge.error {
+            background: rgba(239, 68, 68, 0.3);
+            border: 1px solid rgba(239, 68, 68, 0.6);
+        }
+
+        .folder-path {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            margin-top: 16px;
+            word-break: break-all;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .folder-path:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle.active {
+            background: rgba(74, 222, 128, 0.5);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle.active .toggle-slider {
+            transform: translateX(24px);
+        }
+
+        .last-updated {
+            text-align: center;
+            opacity: 0.6;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Download & Transcription Monitor</h1>
+
+        <div class="dashboard">
+            <!-- Video Downloads Card -->
+            <div class="card">
+                <h2>
+                    <span class="status-icon">📥</span>
+                    Video Downloads
+                </h2>
+                <div class="stat-row">
+                    <span class="stat-label">Downloaded</span>
+                    <span class="stat-value" id="videos-downloaded">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Total Videos</span>
+                    <span class="stat-value">204</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Progress</span>
+                    <span class="stat-value" id="videos-percentage">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Status</span>
+                    <span class="status-badge" id="videos-status">Running</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Est. Time Remaining</span>
+                    <span class="stat-value" id="videos-eta" style="font-size: 16px;">Calculating...</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="videos-progress" style="width: 0%;">
+                        <span id="videos-progress-text">0%</span>
+                    </div>
+                </div>
+                <div class="folder-path" onclick="copyToClipboard(this)" title="Click to copy">
+                    📁 /Users/chenweisun/Documents/dlm3u8-master/course-videos/
+                </div>
+            </div>
+
+            <!-- Transcriptions Card -->
+            <div class="card">
+                <h2>
+                    <span class="status-icon">🎤</span>
+                    Transcriptions
+                </h2>
+                <div class="stat-row">
+                    <span class="stat-label">Transcribed</span>
+                    <span class="stat-value" id="transcripts-completed">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Total to Process</span>
+                    <span class="stat-value" id="transcripts-total">25</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Progress</span>
+                    <span class="stat-value" id="transcripts-percentage">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Status</span>
+                    <span class="status-badge" id="transcripts-status">Running</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Est. Time Remaining</span>
+                    <span class="stat-value" id="transcripts-eta" style="font-size: 16px;">Calculating...</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="transcripts-progress" style="width: 0%;">
+                        <span id="transcripts-progress-text">0%</span>
+                    </div>
+                </div>
+                <div class="folder-path" onclick="copyToClipboard(this)" title="Click to copy">
+                    📁 /Users/chenweisun/Documents/dlm3u8-master/transcripts/
+                </div>
+            </div>
+        </div>
+
+        <button class="refresh-btn" onclick="refreshData()">
+            <span>🔄</span>
+            <span>Refresh Now</span>
+        </button>
+
+        <div class="auto-refresh">
+            <span>Auto-refresh every 10 seconds</span>
+            <div class="toggle active" id="auto-refresh-toggle" onclick="toggleAutoRefresh()">
+                <div class="toggle-slider"></div>
+            </div>
+        </div>
+
+        <div class="last-updated" id="last-updated">
+            Last updated: Never
+        </div>
+
+        <div class="footer">
+            <p>Keep your Mac plugged in and prevent sleep while processes are running</p>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshEnabled = true;
+        let refreshInterval;
+
+        // Track progress over time for ETA calculation
+        let progressHistory = {
+            videos: [],
+            transcripts: []
+        };
+
+        function formatTime(minutes) {
+            if (minutes < 1) return '< 1 min';
+            if (minutes < 60) return `${Math.round(minutes)} min`;
+            const hours = Math.floor(minutes / 60);
+            const mins = Math.round(minutes % 60);
+            if (hours < 24) return `${hours}h ${mins}m`;
+            const days = Math.floor(hours / 24);
+            const hrs = hours % 24;
+            return `${days}d ${hrs}h`;
+        }
+
+        function calculateETA(current, total, historyArray) {
+            if (current === 0 || current === total) return null;
+
+            // Add current data point
+            const now = Date.now();
+            historyArray.push({ count: current, time: now });
+
+            // Keep only last 5 data points (last ~50 seconds)
+            if (historyArray.length > 5) {
+                historyArray.shift();
+            }
+
+            // Need at least 2 data points to calculate rate
+            if (historyArray.length < 2) return null;
+
+            // Calculate average rate (items per minute)
+            const firstPoint = historyArray[0];
+            const lastPoint = historyArray[historyArray.length - 1];
+            const itemsCompleted = lastPoint.count - firstPoint.count;
+            const timeElapsed = (lastPoint.time - firstPoint.time) / 1000 / 60; // minutes
+
+            if (itemsCompleted <= 0 || timeElapsed <= 0) return null;
+
+            const rate = itemsCompleted / timeElapsed; // items per minute
+            const remaining = total - current;
+            const minutesRemaining = remaining / rate;
+
+            return formatTime(minutesRemaining);
+        }
+
+        function copyToClipboard(element) {
+            const text = element.textContent.replace('📁 ', '');
+            navigator.clipboard.writeText(text).then(() => {
+                const original = element.textContent;
+                element.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    element.textContent = original;
+                }, 2000);
+            });
+        }
+
+        async function countFiles(path) {
+            try {
+                const response = await fetch(`file://${path}`);
+                return 0; // Browser can't access filesystem directly
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        async function refreshData() {
+            const videoPath = '/Users/chenweisun/Documents/dlm3u8-master/course-videos';
+            const transcriptPath = '/Users/chenweisun/Documents/dlm3u8-master/transcripts/srt';
+
+            // Since we can't directly access the filesystem from browser,
+            // we'll use a simple backend approach
+            try {
+                const response = await fetch('http://localhost:8766/status');
+                const data = await response.json();
+
+                updateVideosCard(data.videos);
+                updateTranscriptsCard(data.transcripts);
+
+                document.getElementById('last-updated').textContent =
+                    `Last updated: ${new Date().toLocaleTimeString()}`;
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                // Fallback: show manual refresh message
+                document.getElementById('last-updated').textContent =
+                    'Could not auto-refresh. Open Terminal and run: python3 monitor-server.py';
+            }
+        }
+
+        function updateVideosCard(data) {
+            const downloaded = data.count;
+            const total = 204;
+            const percentage = Math.round((downloaded / total) * 100);
+
+            document.getElementById('videos-downloaded').textContent = downloaded;
+            document.getElementById('videos-percentage').textContent = percentage + '%';
+            document.getElementById('videos-progress').style.width = percentage + '%';
+            document.getElementById('videos-progress-text').textContent = percentage + '%';
+
+            // Calculate ETA
+            const eta = calculateETA(downloaded, total, progressHistory.videos);
+            const etaElement = document.getElementById('videos-eta');
+            if (downloaded === total) {
+                etaElement.textContent = 'Completed! 🎉';
+                etaElement.style.color = '#10b981';
+            } else if (eta) {
+                etaElement.textContent = eta;
+                etaElement.style.color = '#fff';
+            } else {
+                etaElement.textContent = 'Calculating...';
+                etaElement.style.color = '#9ca3af';
+            }
+
+            const statusBadge = document.getElementById('videos-status');
+            if (downloaded === total) {
+                statusBadge.textContent = 'Complete';
+                statusBadge.className = 'status-badge';
+            } else {
+                statusBadge.textContent = 'Running';
+                statusBadge.className = 'status-badge warning';
+            }
+        }
+
+        function updateTranscriptsCard(data) {
+            const completed = data.count;
+            const total = data.total || 25;
+            const percentage = Math.round((completed / total) * 100);
+
+            document.getElementById('transcripts-completed').textContent = completed;
+            document.getElementById('transcripts-total').textContent = total;
+            document.getElementById('transcripts-percentage').textContent = percentage + '%';
+            document.getElementById('transcripts-progress').style.width = percentage + '%';
+            document.getElementById('transcripts-progress-text').textContent = percentage + '%';
+
+            // Calculate ETA
+            const eta = calculateETA(completed, total, progressHistory.transcripts);
+            const etaElement = document.getElementById('transcripts-eta');
+            if (completed === total) {
+                etaElement.textContent = 'Completed! 🎉';
+                etaElement.style.color = '#10b981';
+            } else if (eta) {
+                etaElement.textContent = eta;
+                etaElement.style.color = '#fff';
+            } else {
+                etaElement.textContent = 'Calculating...';
+                etaElement.style.color = '#9ca3af';
+            }
+
+            const statusBadge = document.getElementById('transcripts-status');
+            if (completed === total) {
+                statusBadge.textContent = 'Complete';
+                statusBadge.className = 'status-badge';
+            } else if (completed > 0) {
+                statusBadge.textContent = 'Running';
+                statusBadge.className = 'status-badge warning';
+            } else {
+                statusBadge.textContent = 'Starting';
+                statusBadge.className = 'status-badge warning';
+            }
+        }
+
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            const toggle = document.getElementById('auto-refresh-toggle');
+            toggle.classList.toggle('active');
+
+            if (autoRefreshEnabled) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+        }
+
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(refreshData, 10000); // Every 10 seconds
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+            }
+        }
+
+        // Initial load
+        refreshData();
+        startAutoRefresh();
+    </script>
+</body>
+</html>
